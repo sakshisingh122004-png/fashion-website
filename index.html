@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fashion – Professional Store</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Poppins;background:#f7f3fb}
+header{background:linear-gradient(135deg,#ff5fa2,#7b2ce2);color:white;padding:15px 40px;display:flex;justify-content:space-between;align-items:center}
+nav a{color:white;margin-left:20px;text-decoration:none;font-weight:600}
+section{display:none;padding:50px}
+.active{display:block}
+.hero{text-align:center;padding:80px;background:linear-gradient(135deg,#ffc1dc,#d7b3ff)}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:25px}
+.card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 6px 15px rgba(0,0,0,.1)}
+.card img{width:100%;height:280px;object-fit:cover}
+.card div{padding:15px}
+button{background:#7b2ce2;color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer}
+input{width:100%;padding:10px;margin:8px 0;border-radius:6px;border:1px solid #ccc}
+.admin-box{max-width:420px;margin:auto;background:white;padding:25px;border-radius:15px}
+footer{text-align:center;padding:20px;background:#7b2ce2;color:white}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Fashion</h2>
+<nav>
+<a onclick="show('home')">Home</a>
+<a onclick="show('shop')">Shop</a>
+<a onclick="show('cart')">Cart</a>
+<a onclick="show('orders')">Orders</a>
+<a onclick="show('login')">Owner</a>
+</nav>
+</header>
+
+<section id="home" class="active hero">
+<h1>Luxury Fashion Store</h1>
+<p>Owner managed • Direct designs • Premium feel</p>
+</section>
+
+<section id="shop">
+<h2>Shop Designs</h2>
+<div id="productList" class="products"></div>
+</section>
+
+<section id="cart">
+<h2>Your Cart</h2>
+<ul id="cartItems"></ul>
+<h3>Total: ₹<span id="total">0</span></h3>
+<button onclick="payNow()">Pay with Razorpay</button>
+</section>
+
+<section id="orders">
+<h2>Order History</h2>
+<ul id="orderList"></ul>
+</section>
+
+<section id="login">
+<div class="admin-box">
+<h2>Owner Login</h2>
+<input id="user" placeholder="Username">
+<input id="pass" type="password">
+<button onclick="login()">Login</button>
+</div>
+</section>
+
+<section id="admin">
+<h2>Owner Dashboard</h2>
+<input id="pname" placeholder="Design name">
+<input id="pprice" placeholder="Price">
+<input id="pimg" placeholder="Image URL">
+<button onclick="addProduct()">Add Design</button>
+<hr>
+<ul id="adminList"></ul>
+</section>
+
+<footer>© 2026 Fashion Brand</footer>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<!-- Razorpay -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+// 🔥 FIREBASE CONFIG (replace with your keys)
+const firebaseConfig = {
+ apiKey: "YOUR_KEY",
+ authDomain: "YOUR_DOMAIN",
+ databaseURL: "YOUR_DB_URL",
+ projectId: "YOUR_ID",
+ storageBucket: "YOUR_BUCKET",
+ messagingSenderId: "ID",
+ appId: "APP_ID"
+}
+firebase.initializeApp(firebaseConfig)
+const db = firebase.database()
+
+let products = []
+let cart = []
+
+function show(id){
+ document.querySelectorAll('section').forEach(s=>s.classList.remove('active'))
+ document.getElementById(id).classList.add('active')
+ if(id==='shop') loadProducts()
+ if(id==='orders') loadOrders()
+}
+
+function loadProducts(){
+ db.ref('products').on('value',snap=>{
+ products = snap.val() || []
+ let list=document.getElementById('productList')
+ list.innerHTML=''
+ products.forEach((p,i)=>{
+ list.innerHTML+=`<div class='card'><img src='${p.img}'><div><h3>${p.name}</h3><p>₹${p.price}</p><button onclick='addCart(${i})'>Add to Cart</button></div></div>`
+ })
+ })
+}
+
+function addCart(i){ cart.push(products[i]); alert('Added to cart') }
+
+function payNow(){
+ let total = cart.reduce((s,c)=>s+Number(c.price),0)
+ let options = {
+ key: "RAZORPAY_KEY",
+ amount: total*100,
+ currency: "INR",
+ handler: function(){
+  db.ref('orders').push(cart)
+  cart=[]
+  alert('Payment successful! Order placed')
+ }
+ }
+ new Razorpay(options).open()
+}
+
+function loadOrders(){
+ db.ref('orders').on('value',snap=>{
+ let list=document.getElementById('orderList'); list.innerHTML=''
+ snap.forEach(o=>{
+ list.innerHTML+=`<li>Order • ${o.val().length} items</li>`
+ })
+ })
+}
+
+function login(){ if(user.value==='admin'&&pass.value==='1234')show('admin'); else alert('Owner only') }
+
+function addProduct(){
+ db.ref('products').push({name:pname.value,price:pprice.value,img:pimg.value})
+ pname.value=pprice.value=pimg.value=''
+}
+</script>
+</body>
+</html>
